@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  bumpSessionVersion,
+  sessionVersionForLogin,
   findUserByEmail,
   verifyPassword,
 } from "@/lib/users";
@@ -38,8 +38,9 @@ export async function POST(request: NextRequest) {
       nickname: found.nickname,
       country: found.country,
     };
-    // 새 세대를 발급해 이전 기기의 세션을 무효화한다 (계정 돌려쓰기 방지)
-    const sessionVersion = await bumpSessionVersion(user.id);
+    // 새 세대를 발급해 이전 기기의 세션을 무효화한다 (계정 돌려쓰기 방지).
+    // 심사용 공용 계정만 예외 — 여러 심사위원이 동시에 접속해야 한다
+    const sessionVersion = await sessionVersionForLogin(user.id, user.email);
     const token = await signSession({
       userId: user.id,
       email: user.email,

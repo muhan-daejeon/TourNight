@@ -3,6 +3,7 @@ import { getAiCourse, type AiCourse } from "@/lib/courses";
 import { sql } from "@/lib/db";
 import { getActiveSessionUser } from "@/lib/session";
 import { isAdmin, logActivity } from "@/lib/activity";
+import { courseLimitFor } from "@/lib/course-quota";
 import { routing } from "@/i18n/routing";
 import type { NightSpot } from "@/lib/kto";
 
@@ -11,8 +12,8 @@ import type { NightSpot } from "@/lib/kto";
  * 제한이 없으면 계정 하나가 조합(스팟 42 × 언어 4 × 카테고리 5)을 돌며
  * 외부 API 무료 한도를 하루치씩 태울 수 있다.
  * 캐시 적중은 세지 않으므로, 이미 만든 코스를 다시 보는 건 제한과 무관하다.
+ * 한도 값은 설문 코스와 함께 course-quota.ts에 있다 (courseLimitFor).
  */
-const DAILY_LIMIT = 5;
 
 /** 생성한 코스 캐시 유효 기간 */
 const CACHE_TTL = "1 hour";
@@ -99,9 +100,11 @@ export async function GET(request: NextRequest) {
         do update set count = ai_course_usage.count + 1
         returning count
       `;
-      if (count > DAILY_LIMIT) {
+      // 심사용 공용 계정은 여러 사람이 함께 쓰므로 한도가 더 넉넉하다
+      const limit = courseLimitFor(session.email);
+      if (count > limit) {
         return NextResponse.json(
-          { error: "daily_limit", limit: DAILY_LIMIT },
+          { error: "daily_limit", limit },
           { status: 429 },
         );
       }

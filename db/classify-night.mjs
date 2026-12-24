@@ -35,7 +35,7 @@ async function fetchTitles() {
         numOfRows: "100",
         pageNo: String(pageNo),
         arrange: "A",
-        areaCode: "3",
+        lDongRegnCd: "30",
         contentTypeId,
       });
       const res = await fetch(`${KTO_BASE}/areaBasedList2?${params}`);

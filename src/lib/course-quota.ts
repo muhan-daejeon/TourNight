@@ -1,4 +1,5 @@
 import { sql } from "./db";
+import { isSharedAccount } from "./shared-account";
 
 /**
  * 계정당 하루 코스 생성 횟수.
@@ -8,6 +9,18 @@ import { sql } from "./db";
  * AI 코스와 설문 코스가 같은 외부 호출을 쓰므로 한도도 함께 센다.
  */
 export const COURSE_DAILY_LIMIT = 5;
+
+/**
+ * 공용 계정(심사용 테스트 계정)의 하루 한도.
+ *
+ * 계정 하나를 여러 심사위원이 함께 쓰므로 5회로는 두세 사람 만에 막힌다.
+ * 비밀번호가 운영 측 지정 값이라 한도를 아예 없애지는 않는다.
+ */
+export const SHARED_COURSE_DAILY_LIMIT = 50;
+
+export function courseLimitFor(email: string | null | undefined): number {
+  return isSharedAccount(email) ? SHARED_COURSE_DAILY_LIMIT : COURSE_DAILY_LIMIT;
+}
 
 export interface CourseQuota {
   ok: boolean;
@@ -21,8 +34,9 @@ export interface CourseQuota {
 export async function consumeCourseQuota(
   userId: number,
   isAdminUser: boolean,
+  limit: number = COURSE_DAILY_LIMIT,
 ): Promise<CourseQuota> {
-  if (isAdminUser) return { ok: true, limit: COURSE_DAILY_LIMIT };
+  if (isAdminUser) return { ok: true, limit };
   try {
     const [{ count }] = await sql<{ count: number }[]>`
       insert into ai_course_usage (user_id, used_on, count)
@@ -31,13 +45,13 @@ export async function consumeCourseQuota(
       do update set count = ai_course_usage.count + 1
       returning count
     `;
-    return { ok: count <= COURSE_DAILY_LIMIT, limit: COURSE_DAILY_LIMIT };
+    return { ok: count <= limit, limit };
   } catch (err) {
     // 사용량 기록이 실패해도 기능은 막지 않는다 (한도는 최선 노력)
     console.warn(
       "[courses] 사용량 기록 실패:",
       err instanceof Error ? err.message : err,
     );
-    return { ok: true, limit: COURSE_DAILY_LIMIT };
+    return { ok: true, limit };
   }
 }

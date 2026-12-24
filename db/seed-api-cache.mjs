@@ -32,7 +32,7 @@ try {
   await sql`create table if not exists api_cache (cache_key text primary key, payload jsonb not null, fetched_at timestamptz not null default now())`;
   for (const [type, items] of byType) {
     // kto-live.fetchServiceRaw가 만드는 키와 같은 순서·값이어야 한다
-    const key = `KorService2/areaBasedList2?${new URLSearchParams({ numOfRows: "100", pageNo: "1", areaCode: "3", contentTypeId: type })}`;
+    const key = `KorService2/areaBasedList2?${new URLSearchParams({ numOfRows: "100", pageNo: "1", lDongRegnCd: "30", contentTypeId: type })}`;
     await sql`insert into api_cache (cache_key, payload, fetched_at) values (${key}, ${sql.json(items)}, now())
               on conflict (cache_key) do update set payload = excluded.payload, fetched_at = now()`;
     console.log(`${key}: ${items.length}건`);

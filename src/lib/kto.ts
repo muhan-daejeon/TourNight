@@ -7,7 +7,8 @@
 
 const BASE_URL = "https://apis.data.go.kr/B551011/KorService2";
 export const SERVICE_NAME = "TourNight"; // 공모전 필수: MobileApp 파라미터에 서비스 고유명
-const DAEJEON_AREA_CODE = "3";
+// 대전 법정동 시도 코드. areaCode(3)는 공사 쪽에서 더는 제대로 걸러지지 않는다 (kto-live.ts 참고)
+const DAEJEON_LDONG_REGN_CD = "30";
 
 /**
  * KTO 응답 대기 상한. 없으면 공공데이터포털이 느릴 때 페이지 생성이 그만큼
@@ -309,7 +310,7 @@ export async function fetchNightSpots(): Promise<NightSpot[]> {
     numOfRows: "50",
     pageNo: "1",
     arrange: "A",
-    areaCode: DAEJEON_AREA_CODE,
+    lDongRegnCd: DAEJEON_LDONG_REGN_CD,
     contentTypeId: "12", // 관광지
   });
 

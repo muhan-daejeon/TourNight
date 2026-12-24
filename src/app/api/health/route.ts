@@ -146,7 +146,7 @@ async function checkKto(op: "areaBasedList2" | "locationBasedList2"): Promise<Ch
   };
   const params = new URLSearchParams(
     op === "areaBasedList2"
-      ? { ...common, areaCode: "3" }
+      ? { ...common, lDongRegnCd: "30" }
       : { ...common, mapX: "127.3897", mapY: "36.3757", radius: "1000" },
   );
   try {
