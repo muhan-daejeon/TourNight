@@ -1,0 +1,45 @@
+# 서비스 상태 점검 + Supabase 자동 정지 방지
+#
+# Supabase 무료 플랜은 일주일가량 DB 활동이 없으면 프로젝트를 정지시킨다. 정지되면
+# 로그인·회원가입이 전부 실패하고 화면은 목 데이터로 조용히 버텨서 알아채기 어렵다
+# (2026-12 실제로 발생). 공모전 심사 기간에는 접속·로그인이 안 되면 심사에서 제외된다.
+#
+# 하루 두 번 로그인 API를 없는 계정으로 두드린다. 이 요청은 DB에서 계정을 찾으므로
+#   - 그 자체가 DB 활동이 되어 정지를 막고
+#   - 401(계정 없음)이면 DB 정상, 그 밖(502 등)이면 장애라서 워크플로를 실패시킨다
+#     → 실패 알림 메일이 팀에 간다
+#
+# 시크릿이 필요 없다. 주의: 레포에 60일간 커밋이 없으면 GitHub이 예약 실행을 끈다 —
+# Actions 탭에서 다시 켜면 된다.
+name: Keepalive
+
+on:
+  schedule:
+    # 매일 00:17, 12:17 UTC = 09:17, 21:17 KST (정각은 Actions가 밀려서 피한다)
+    - cron: "17 0,12 * * *"
+  workflow_dispatch: # 필요할 때 수동 실행
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE_URL: https://tournight.vercel.app
+    steps:
+      - name: 로그인 API로 DB 연결 확인
+        run: |
+          # 콜드 스타트·일시 장애로 한 번 실패한 걸 장애로 보지 않도록 세 번까지 본다
+          for attempt in 1 2 3; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 \
+              -X POST -H "content-type: application/json" \
+              -d '{"email":"keepalive-check@example.com","password":"keepalive"}' \
+              "$SITE_URL/api/auth/login" || true)
+            echo "시도 $attempt: HTTP $status"
+            if [ "$status" = "401" ]; then
+              echo "### DB 연결 정상 (HTTP 401)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::로그인 API가 HTTP $status 로 응답했습니다 — DB 연결을 확인하세요 (Supabase 정지 여부)"
+          exit 1

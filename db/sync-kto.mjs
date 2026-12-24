@@ -7,7 +7,7 @@
 import postgres from "postgres";
 
 const BASE_URL = "https://apis.data.go.kr/B551011/KorService2";
-const DAEJEON = "3";
+const DAEJEON = "30"; // 대전 법정동 시도 코드 (lDongRegnCd) — areaCode(3)는 거의 빈 목록이 온다
 // 12 관광지, 14 문화시설, 15 축제/공연/행사, 28 레포츠, 38 쇼핑
 const CONTENT_TYPES = ["12", "14", "15", "28", "38"];
 
@@ -22,7 +22,7 @@ async function fetchPage(contentTypeId, pageNo) {
     numOfRows: "100",
     pageNo: String(pageNo),
     arrange: "A",
-    areaCode: DAEJEON,
+    lDongRegnCd: DAEJEON,
     contentTypeId,
   });
   const res = await fetch(`${BASE_URL}/areaBasedList2?${params}`);

@@ -15,7 +15,14 @@ import { readApiCache, writeApiCache } from "./api-cache";
  */
 
 const BASE = "https://apis.data.go.kr/B551011";
-const DAEJEON = "3"; // 대전 areaCode
+/**
+ * 대전 법정동 시도 코드 (lDongRegnCd).
+ *
+ * 예전에는 areaCode=3을 썼는데, 공사가 지역 구분을 법정동 코드로 옮기면서 areaCode로
+ * 거르면 거의 빈 목록이 온다 (2026-12 실측: 관광지 areaCode 1건 / lDongRegnCd 131건).
+ * 오류 없이 0건이 와서 명소·맛집·숙박·쇼핑이 조용히 비었다.
+ */
+const DAEJEON = "30";
 const TIMEOUT_MS = 20000; // 미국 리전에서 호출될 때 8초는 자주 끊겼다
 
 /** 언어별 관광정보 서비스 — 공식 번역을 그대로 쓴다 */
@@ -116,10 +123,19 @@ async function call(
       res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
     }
     if (!res.ok) throw new Error(`KTO ${service}/${operation} ${res.status}`);
-    const body = (await res.json())?.response?.body;
-    const item = body?.items?.item;
+    const response = (await res.json())?.response;
+    // 공사는 한도 초과·키 오류도 HTTP 200으로 답하는 일이 있다. 결과 코드를 안 보면
+    // 그 오류가 '0건'으로 읽혀 명소가 통째로 사라지고 보관분까지 빈 목록으로 덮인다.
+    const code = response?.header?.resultCode;
+    if (!response?.body || (code != null && String(code) !== "0000")) {
+      throw new Error(
+        `KTO ${service}/${operation} 응답 오류: ${code ?? "본문 없음"} ${response?.header?.resultMsg ?? ""}`.trim(),
+      );
+    }
+    const item = response.body.items?.item;
     const items: ListItem[] = Array.isArray(item) ? item : item ? [item] : [];
-    writeApiCache(cacheKey, items);
+    // 빈 응답으로는 마지막 성공분을 덮지 않는다
+    if (items.length > 0) writeApiCache(cacheKey, items);
     return items;
   } catch (err) {
     // 한도 초과·타임아웃이면 마지막 성공분으로 — 화면이 비거나 목 데이터로 가는 것보다 낫다
@@ -160,7 +176,7 @@ async function fetchServiceRaw(
       const items = await call(service, "areaBasedList2", {
         numOfRows: "100",
         pageNo: String(page),
-        areaCode: DAEJEON,
+        lDongRegnCd: DAEJEON,
         contentTypeId,
       });
       items

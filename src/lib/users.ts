@@ -1,4 +1,5 @@
 import { sql } from "./db";
+import { isSharedAccount } from "./shared-account";
 import { scrypt, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
@@ -183,6 +184,24 @@ export async function bumpSessionVersion(userId: number): Promise<number> {
     update users set session_version = session_version + 1
     where id = ${userId}
     returning session_version
+  `;
+  return rows[0]?.session_version ?? 0;
+}
+
+/**
+ * 로그인 때 토큰에 실을 세션 세대.
+ *
+ * 보통 계정은 세대를 올려 이전 기기를 끊는다. 공용 계정(심사용 테스트 계정)은
+ * 여러 사람이 동시에 써야 하므로 올리지 않고 지금 세대를 그대로 쓴다 — 먼저
+ * 들어온 사람의 세션이 살아 있다.
+ */
+export async function sessionVersionForLogin(
+  userId: number,
+  email: string,
+): Promise<number> {
+  if (!isSharedAccount(email)) return bumpSessionVersion(userId);
+  const rows = await sql<{ session_version: number }[]>`
+    select session_version from users where id = ${userId}
   `;
   return rows[0]?.session_version ?? 0;
 }

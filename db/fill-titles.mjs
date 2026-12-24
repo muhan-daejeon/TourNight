@@ -31,7 +31,7 @@ async function list(service, contentTypes) {
         _type: "json",
         numOfRows: "100",
         pageNo: String(pageNo),
-        areaCode: "3",
+        lDongRegnCd: "30",
         contentTypeId,
       });
       const res = await fetch(`${KTO}/${service}/areaBasedList2?${params}`);

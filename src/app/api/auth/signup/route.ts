@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  bumpSessionVersion,
+  sessionVersionForLogin,
   createUser,
   EMAIL_MAX,
   NICKNAME_MAX,
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
         err instanceof Error ? err.message : err,
       ),
     );
-    const sessionVersion = await bumpSessionVersion(user.id);
+    const sessionVersion = await sessionVersionForLogin(user.id, user.email);
     const token = await signSession({
       userId: user.id,
       email: user.email,

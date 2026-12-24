@@ -6,7 +6,7 @@ import {
   LOCALE_COOKIE,
 } from "@/lib/oauth";
 import {
-  bumpSessionVersion,
+  sessionVersionForLogin,
   findOrCreateGoogleUser,
   markVerified,
 } from "@/lib/users";
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     // 위에서 profile.emailVerified를 확인하고 들어왔다 — 구글이 이미 주소 소유를
     // 검증했으므로 같은 걸 우리가 또 묻지 않는다
     await markVerified(user.id);
-    const sessionVersion = await bumpSessionVersion(user.id);
+    const sessionVersion = await sessionVersionForLogin(user.id, user.email);
     const token = await signSession({
       userId: user.id,
       email: user.email,

@@ -8,7 +8,7 @@ import {
 } from "@/lib/courses";
 import { getActiveSessionUser } from "@/lib/session";
 import { isAdmin, logActivity } from "@/lib/activity";
-import { consumeCourseQuota } from "@/lib/course-quota";
+import { consumeCourseQuota, courseLimitFor } from "@/lib/course-quota";
 import { routing } from "@/i18n/routing";
 import type { NightSpot } from "@/lib/kto";
 
@@ -90,6 +90,7 @@ export async function POST(request: NextRequest) {
   const quota = await consumeCourseQuota(
     session.userId,
     await isAdmin(session.userId),
+    courseLimitFor(session.email),
   );
   if (!quota.ok) {
     return NextResponse.json(

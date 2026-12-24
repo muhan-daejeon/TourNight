@@ -28,6 +28,9 @@ const TOPIC_LOCAL_IMAGE: Record<string, string> = {
   convenience: "/etiquette/convenience.jpg",
   latefood: "/etiquette/latefood.jpg",
   safety: "/etiquette/safety.jpg",
+  // 온천 카드는 실시간 명소 사진을 먼저 쓰고, 못 찾았을 때만 이 사진으로 버틴다.
+  // 명소 목록이 흔들린 날 첫 화면 네 칸 중 한 칸이 빈 카드로 나갔다.
+  oncheon: "/etiquette/items/oncheon-p-1.jpg",
 };
 
 export async function getTopicImages(): Promise<Record<string, string>> {
